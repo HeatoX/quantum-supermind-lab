@@ -1,0 +1,31 @@
+﻿name: Quantum Supermind Weekly Auto-Trainer
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"   # Cada domingo 04:00 UTC (100% automático, $0/mes)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  train-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar librerías ML
+        run: pip install --no-cache-dir numpy pandas scikit-learn lightgbm joblib ta
+      - name: Entrenar y juzgar Champion vs Challenger (12 meses data.binance.vision)
+        run: python auto_train_vision.py out 12
+      - name: Publicar nuevo cerebro si Challenger venció al Champion
+        if: hashFiles('out/supermind_brain.joblib') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="brain-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$TAG" out/supermind_brain.joblib out/supermind_policy.json \
+            --title "QUANTUM Supermind $TAG" \
+            --notes "Modelo promovido automáticamente por Juez Champion vs Challenger OOS."
